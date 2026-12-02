@@ -2,7 +2,7 @@
 
 **PulpBrain** is a desktop application for Raman-spectroscopy data management and pulp/paper quality prediction, developed in collaboration between the **University of British Columbia (UBC)** and **Canfor**. It imports Raman spectra recorded on Wasatch spectrometers, stores them in a local MySQL database next to PulpEye fibre measurements, and runs pre-trained XGBoost models that predict paper-property targets from the fused Raman + fibre data. The underlying approach is described in [Poursorkh *et al.*, Anal. Chem. 2025, 97, 15808](https://doi.org/10.1021/acs.analchem.5c01768). Everything is driven from a PyQt5 GUI.
 
-![Data Import tab](docs/images/02_data_import.png)
+![Data page of the new interface](docs/images/05_ui_data.png)
 
 > **Research software, not a product.** PulpBrain grew out of a research project and has no installer; it runs from source. This repository ships a **fully synthetic sample dataset** so you can try the whole workflow without any real mill data (see [Try it with the sample data](#4-try-it-with-the-sample-data)). **Only one model is bundled** (tensile index) so that the pipeline can be tested end to end; the other models were trained on proprietary Canfor data and are not distributed (see [`Models/README.md`](Models/README.md) for how to use your own). The bundled model was trained on real data, so predictions on the synthetic data demonstrate that the pipeline works, not that the numbers are meaningful.
 
@@ -39,6 +39,7 @@ Raman CSV files ─┐   (replicate scans averaged, first 49 dead pixels zeroed)
 - **Viewer** — sort tables, select rows, overlay spectra (**Plot Selected Rows**), export to Excel (**Export Data**).
 - **Prediction** — one XGBoost model per property (this repository ships **TensileIndex** only), shown next to the measured values stored in the database, exportable to Excel (**Save Predictions**).
 - Imports run in a background thread, so the window stays responsive.
+- **Prediction report** (new interface) — for a chosen refining level: a sample-by-property deviation map with the flagged samples first, per-property control charts, a one-sample breakdown against the cohort mean, SD and range, and the results table. "Flagged" means a property more than 2 SD from the mean of the samples at the same refining level; this is a screening rule, not a specification limit.
 
 The application is built to host one model per property for: Caliper, Bulk, Density, Air resistance, Smoothness, Brightness, Yellowness, Opacity, Scattering, Absorption, L\*, a\*, b\*, CSF, Tear, Burst, BL, Stretch, Stiffness, TEA, TensileIndex, ZSBLdry and ZSBLwet (these also appear as `…_Measured` columns when measured values are in the database). Only **TensileIndex** is bundled; its feature importances are in `Models/Features_Importance.xlsx`.
 
@@ -120,10 +121,11 @@ database = standalone_validation
 ### Start the app
 
 ```bash
-python pulpbrain.py
+python pulpbrain_ui.py     # redesigned interface (recommended)
+python pulpbrain.py        # classic interface, same backend
 ```
 
-Click **Get Started**. Keep the terminal visible: progress and errors from the import and prediction steps are printed there.
+Both start the same application logic (database import, models, Excel export); `pulpbrain_ui.py` is a redesigned front end that imports its backend from `pulpbrain.py`, so keep the two files together. The classic interface asks you to click **Get Started** first. Keep the terminal visible: progress and errors from the import and prediction steps are printed there.
 
 ---
 
@@ -152,6 +154,17 @@ Click **Get Started**. Keep the terminal visible: progress and errors from the i
 8. The *Results* table shows, per sample and refining level, the predicted **TensileIndex** and the `_Measured` values stored in the database (random dummies for the sample data). Columns are sorted alphabetically, so scroll right to find `TensileIndex` next to `TensileIndex_Measured`. **Save Predictions** exports the table to Excel.
 
 ![Prediction tab](docs/images/03_prediction.png)
+
+**The same steps in the new interface (`pulpbrain_ui.py`)**
+
+1. **Data** page → **Add** opens the import dialog with the same three steps (Raman folder, PulpEye file, Run).
+2. Set **from** `2024-06-01` and **to** `2024-07-31`, then **Select samples**: the tiles should show 20 samples and 60 PulpEye rows, and clicking rows highlights those samples in the Raman-spectra and freeness-curve plots.
+3. **Next: prediction** → **Run prediction** (no matplotlib windows open). Pick a refining level at the top right. The bundled demo model predicts **TensileIndex** only, so the report and sample views show a single property; with the full model set they show all properties.
+
+| | |
+|---|---|
+| ![Add dialog](docs/images/08_ui_add_dialog.png) | ![Control chart](docs/images/06_ui_control_chart.png) |
+| ![Sample breakdown](docs/images/07_ui_sample.png) | |
 
 The "measured" values in the sample data are random dummies in the same units as the model outputs, so a rough agreement is expected but means nothing scientifically.
 
@@ -193,7 +206,8 @@ Samples are matched to PulpEye rows by the `LRyy-nnn` prefix; all refining level
 
 ```
 PulpBrain/
-├── pulpbrain.py               # the application (GUI, import, prediction) — start here
+├── pulpbrain.py               # the application (classic GUI, import, prediction)
+├── pulpbrain_ui.py            # redesigned interface; uses the backend in pulpbrain.py
 ├── requirements.txt           # pinned Python dependencies
 ├── config.example.ini         # database credentials template (copy to config.ini)
 ├── LICENSE · NOTICE           # Apache-2.0, attribution and notes
@@ -210,6 +224,8 @@ PulpBrain/
 ## Known limitations
 
 This is research code and has not been refactored; contributions are welcome. Things to be aware of:
+
+- The redesigned interface (`pulpbrain_ui.py`) hides the two blocking matplotlib windows that the backend opens during prediction (raw and preprocessed spectra); the classic interface still shows them. The new interface was checked against the synthetic sample data with scikit-learn 1.6.1 and xgboost 2.1.4, not with the pinned versions.
 
 - The database name `standalone_validation` and MySQL port 3306 are hard-coded in places; the `database` entry in `config.ini` only affects the import step.
 - During prediction the `RobustScaler` is **re-fitted on the selected batch** (`fit_transform`) rather than applying the saved scaler statistics, so results depend on which samples are selected together. This reproduces the original lab behaviour and is left unchanged for now.

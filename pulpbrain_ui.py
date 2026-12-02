@@ -774,7 +774,7 @@ class MainWindow(QMainWindow):
         ax.set_xlim(-1, len(y)); xr = len(y) + 0.6
         for yy, txt in ((mean + 2 * sd, "+2 SD"), (mean, "mean"), (mean - 2 * sd, "−2 SD")):
             ax.text(xr, yy, txt, fontsize=8, color=MUTED, va="center", clip_on=False)
-        ax.set_xlabel("samples in run order", fontsize=9, color=INK); ax.set_ylabel(label, fontsize=9, color=INK)
+        ax.set_xlabel("samples in batch order", fontsize=9, color=INK); ax.set_ylabel(label, fontsize=9, color=INK)
         ax.set_title(f"{label} · refining level {self.current_level()}", loc="left", fontsize=11, color=INK, pad=8)
         fig.subplots_adjust(left=0.09, right=0.92, top=0.92, bottom=0.12)
         self.ctl_canvas.draw_idle()

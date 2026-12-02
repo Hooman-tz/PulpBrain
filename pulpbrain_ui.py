@@ -278,7 +278,7 @@ def property_pairs(df):
 
 
 def parse_label(label):
-    """'23-009-175' -> ('23-009', '175')"""
+    """'24-001-100' -> ('24-001', '100')"""
     sid, _, level = str(label).rpartition("-")
     return sid, level
 
